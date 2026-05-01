@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Property Price Analyser</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #0d1117;
+    --paper: #f5f0e8;
+    --cream: #ede8dc;
+    --gold: #c9a84c;
+    --gold-light: #e8d5a0;
+    --rust: #b05a2f;
+    --sage: #4a6741;
+    --muted: #7a7165;
+    --border: #d4cdc0;
+    --card: #ffffff;
+    --shadow: 0 2px 12px rgba(13,17,23,0.08);
+    --shadow-lg: 0 8px 32px rgba(13,17,23,0.12);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--ink);
+    padding: 28px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem;
+    color: var(--gold);
+    letter-spacing: -0.02em;
+  }
+  .logo span { color: #fff; font-style: italic; }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .row-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .row-count strong { color: var(--gold-light); }
+  .btn-refresh-header {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: transparent;
+    color: var(--gold);
+    border: 1.5px solid #2e3540;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-refresh-header:hover { border-color: var(--gold); background: rgba(201,168,76,0.08); }
+  .btn-refresh-header svg { transition: transform 0.3s; }
+  .btn-refresh-header.spinning svg { animation: spin 0.7s linear infinite; }
+
+  /* LAYOUT */
+  .wrapper {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* SETUP NOTICE */
+  .setup-notice {
+    background: linear-gradient(135deg, #fffbf0, #fff8e8);
+    border: 1.5px solid var(--gold);
+    border-left: 5px solid var(--gold);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin-bottom: 36px;
+    display: none;
+  }
+  .setup-notice.show { display: block; }
+  .setup-notice h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1rem;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .setup-notice p { font-size: 0.88rem; color: var(--ink); line-height: 1.6; }
+  .setup-notice code {
+    font-family: 'DM Mono', monospace;
+    background: #f0ebe0;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 0.82rem;
+    color: var(--rust);
+    word-break: break-all;
+  }
+
+  /* SHEET URL INPUT */
+  .sheet-config {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px 28px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow);
+  }
+  .sheet-config label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .sheet-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .sheet-row input {
+    flex: 1;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    padding: 10px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .sheet-row input:focus { border-color: var(--gold); }
+  .btn-load {
+    background: var(--ink);
+    color: var(--gold);
+    border: none;
+    padding: 10px 22px;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn-load:hover { background: #1a2030; }
+  .btn-load:active { transform: scale(0.97); }
+  .btn-demo {
+    background: transparent;
+    color: var(--sage);
+    border: 1.5px solid var(--sage);
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-demo:hover { background: var(--sage); color: #fff; }
+  .btn-refresh {
+    background: transparent;
+    color: var(--gold);
+    border: 1.5px solid var(--gold);
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    display: none;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-refresh.visible { display: inline-flex; }
+  .btn-refresh:hover { background: var(--gold); color: var(--ink); }
+  .btn-refresh svg { transition: transform 0.4s; }
+  .btn-refresh.spinning svg { animation: spin 0.8s linear infinite; }
+  .load-status {
+    margin-top: 10px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+  .load-status.error { color: var(--rust); }
+  .load-status.success { color: var(--sage); }
+
+  /* FILTER PANEL */
+  .filter-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 28px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow);
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 24px;
+    align-items: end;
+  }
+
+  .filter-group { display: flex; flex-direction: column; gap: 8px; }
+  .filter-group label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+  .filter-group select, .filter-group input[type="text"] {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%237a7165' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+  }
+  .filter-group select:focus, .filter-group input[type="text"]:focus { border-color: var(--gold); }
+
+  /* RANGE SLIDER */
+  .slider-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .slider-labels { display: flex; justify-content: space-between; }
+  .slider-labels span {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .slider-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--gold);
+    font-weight: 500;
+    text-align: center;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--cream);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    background: var(--gold);
+    border-radius: 50%;
+    border: 3px solid white;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.2);
+    transition: transform 0.15s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+
+  /* PILL SELECTORS */
+  .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    padding: 6px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--paper);
+    color: var(--muted);
+    font-weight: 500;
+    user-select: none;
+  }
+  .pill:hover { border-color: var(--gold); color: var(--ink); }
+  .pill.active { background: var(--ink); border-color: var(--ink); color: var(--gold); }
+
+  /* STATS CARDS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px 20px;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .stat-card.min::before { background: var(--sage); }
+  .stat-card.avg::before { background: var(--gold); }
+  .stat-card.max::before { background: var(--rust); }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+  .stat-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.9rem;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  /* RESULT COUNT */
+  .result-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .result-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .result-count strong { color: var(--ink); font-weight: 500; }
+
+  /* AGENT / AGENCY LEADERBOARD */
+  .leaderboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .leaderboard {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+  }
+  .leaderboard h3 {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .leader-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--cream);
+  }
+  .leader-row:last-child { border-bottom: none; }
+  .leader-rank {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--gold);
+    width: 22px;
+    font-weight: 500;
+  }
+  .leader-name {
+    flex: 1;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--ink);
+    padding: 0 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .leader-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    background: var(--cream);
+    color: var(--muted);
+    padding: 2px 7px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+
+  /* LISTINGS TABLE */
+  .listings-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .listings-card h3 {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--cream);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+  thead tr { background: var(--paper); }
+  thead th {
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--cream);
+    transition: background 0.12s;
+  }
+  tbody tr:hover { background: #faf7f2; }
+  tbody tr:last-child { border-bottom: none; }
+  td {
+    padding: 11px 14px;
+    vertical-align: middle;
+    color: var(--ink);
+  }
+  td.price {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    color: var(--rust);
+  }
+  td.addr { max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  td.agent { font-size: 0.78rem; color: var(--muted); }
+  .pill-sm {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 3px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    background: var(--cream);
+    color: var(--muted);
+  }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty svg { margin-bottom: 16px; opacity: 0.3; }
+  .empty p { font-size: 0.9rem; }
+
+  /* LOADING */
+  .loading {
+    text-align: center;
+    padding: 60px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+  }
+  .spinner {
+    display: inline-block;
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 768px) {
+    header { padding: 16px 20px; }
+    .wrapper { padding: 24px 16px 60px; }
+    .filter-panel { grid-template-columns: 1fr 1fr; }
+    .stats-grid { grid-template-columns: 1fr; }
+    .leaderboard-grid { grid-template-columns: 1fr; }
+    .sheet-row { flex-wrap: wrap; }
+  }
+  @media (max-width: 480px) {
+    .filter-panel { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Property<span>Lens</span></div>
+  <div class="header-right">
+    <span class="row-count" id="rowCount"></span>
+    <button class="btn-refresh-header" id="refreshBtn" onclick="refreshSheet()" title="Refresh data from Google Sheet">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      Refresh Data
+    </button>
+  </div>
+</header>
+
+<div class="wrapper">
+
+  <!-- data loaded from hardcoded sheet URL -->
+
+  <!-- FILTERS -->
+  <div class="filter-panel">
+    <!-- Postcode -->
+    <div class="filter-group">
+      <label>Suburb</label>
+      <select id="postcodeFilter" onchange="applyFilters()">
+        <option value="">All suburbs</option>
+      </select>
+    </div>
+
+    <!-- Bedrooms -->
+    <div class="filter-group">
+      <label>Bedrooms</label>
+      <div class="pill-group" id="bedPills"></div>
+    </div>
+
+    <!-- Bathrooms -->
+    <div class="filter-group">
+      <label>Bathrooms</label>
+      <div class="pill-group" id="bathPills"></div>
+    </div>
+
+    <!-- Garage -->
+    <div class="filter-group">
+      <label>Car Spaces</label>
+      <div class="pill-group" id="garagePills"></div>
+    </div>
+
+    <!-- Land Size -->
+    <div class="filter-group" style="grid-column: 1 / -1;">
+      <label>Land Size (m²)</label>
+      <div class="slider-wrap">
+        <div class="slider-labels">
+          <span id="landMin">0 m²</span>
+          <div class="slider-val" id="landVal">Any size</div>
+          <span id="landMax">— m²</span>
+        </div>
+        <input type="range" id="landSlider" min="0" max="2000" value="0" step="10" oninput="onLandSlide(this.value)" onchange="applyFilters()">
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card min">
+      <div class="stat-label">Minimum Price</div>
+      <div class="stat-value" id="statMin">—</div>
+      <div class="stat-sub" id="statMinAddr">No data</div>
+    </div>
+    <div class="stat-card avg">
+      <div class="stat-label">Average Price</div>
+      <div class="stat-value" id="statAvg">—</div>
+      <div class="stat-sub" id="statCount">0 properties</div>
+    </div>
+    <div class="stat-card max">
+      <div class="stat-label">Maximum Price</div>
+      <div class="stat-value" id="statMax">—</div>
+      <div class="stat-sub" id="statMaxAddr">No data</div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="leaderboard-grid">
+    <div class="leaderboard">
+      <h3>🏆 Top Agents (by sales)</h3>
+      <div id="topAgents"><div class="empty"><p>Load data to see agents</p></div></div>
+    </div>
+    <div class="leaderboard">
+      <h3>🏢 Top Agencies (by sales)</h3>
+      <div id="topAgencies"><div class="empty"><p>Load data to see agencies</p></div></div>
+    </div>
+  </div>
+
+  <!-- LISTINGS -->
+  <div class="result-meta">
+    <div class="result-count">Showing <strong id="matchCount">0</strong> properties</div>
+  </div>
+  <div class="listings-card">
+    <h3>All Matching Sales</h3>
+    <div id="tableWrap">
+      <div class="empty">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+        <p>Load your Google Sheet data to begin</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let allData = [];
+let activeBeds = new Set();
+let activeBaths = new Set();
+let activeGarage = new Set();
+let minLand = 0;
+
+// ─── DEMO DATA (your uploaded xlsx) ───────────────────────────────────────────
+const DEMO_DATA = [
+  {address:"75 Rosemary Crescent, Frankston North, Vic 3200",price:725000,beds:3,baths:1,garage:2,land:649,date:"17 Apr 2026",agent:"Aaron Froling",agency:"FosterFroling Real Estate",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"20 Radiata Street, Frankston North, Vic 3200",price:635000,beds:3,baths:1,garage:3,land:604,date:"19 Jan 2026",agent:"Adrian Foster",agency:"FosterFroling Real Estate",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"379 Frankston-Dandenong Road, Frankston North, Vic 3200",price:640000,beds:3,baths:1,garage:0,land:590,date:"08 Dec 2025",agent:"Andrew Condon",agency:"Ray White Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"38 Nodding Avenue, Frankston North, Vic 3200",price:835000,beds:3,baths:2,garage:4,land:665,date:"28 Feb 2026",agent:"Andrew Condon",agency:"Ray White Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"51 Laurina Crescent, Frankston North, Vic 3200",price:750000,beds:3,baths:1,garage:2,land:608,date:"13 Nov 2025",agent:"Andrew Milne",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"99 Excelsior Drive, Frankston North, Vic 3200",price:765500,beds:3,baths:1,garage:1,land:528,date:"11 Nov 2025",agent:"Bryce Houston",agency:"Harcourts TDP Group",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"57 Monterey Boulevard, Frankston North, Vic 3200",price:703000,beds:3,baths:1,garage:2,land:573,date:"23 Feb 2026",agent:"Cameron McCullough",agency:"Eview Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"21 Radiata Street, Frankston North, Vic 3200",price:748000,beds:3,baths:1,garage:2,land:622,date:"19 Nov 2025",agent:"Chris Zhang",agency:"Harcourts - Asap Group",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"35 Candlebark Crescent, Frankston North, Vic 3200",price:640000,beds:3,baths:1,garage:1,land:630,date:"13 Dec 2025",agent:"Daniel Condon",agency:"Area Specialist - Victoria",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"1 Windoo Street, Frankston North, Vic 3200",price:670000,beds:3,baths:1,garage:1,land:0,date:"01 Apr 2026",agent:"Darren Saxon",agency:"LJ Hooker - Casey",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"10 Burdett Street, Frankston North, Vic 3200",price:740000,beds:3,baths:1,garage:0,land:593,date:"29 Mar 2026",agent:"Gill Harkirat",agency:"Gill Estate Agents - BERWICK",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"3 Hodgins Crescent, Frankston North, Vic 3200",price:775000,beds:3,baths:1,garage:3,land:0,date:"27 Dec 2025",agent:"Greg Scherwinski",agency:"OBrien Real Estate - Mordialloc",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"44 Moreton Street, Frankston North, Vic 3200",price:603000,beds:3,baths:1,garage:1,land:660,date:"14 Feb 2026",agent:"James Crowder",agency:"Crowder Community Real Estate",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"34 Bursaria Crescent, Frankston North, Vic 3200",price:720000,beds:3,baths:1,garage:3,land:617,date:"19 Dec 2025",agent:"Juan Merchan",agency:"Merchan Realty Group",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"21 Plantation Avenue, Frankston North, Vic 3200",price:612500,beds:3,baths:1,garage:2,land:586,date:"07 Mar 2026",agent:"Luke Magree",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"2 Stringybark Crescent, Frankston North, Vic 3200",price:637000,beds:3,baths:1,garage:2,land:642,date:"07 Mar 2026",agent:"Luke Magree",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"10 Pine Street, Frankston North, Vic 3200",price:639500,beds:3,baths:1,garage:2,land:587,date:"07 Mar 2026",agent:"Luke Magree",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"339 Frankston-Dandenong Road, Frankston North, Vic 3200",price:600000,beds:3,baths:1,garage:2,land:245,date:"28 Feb 2026",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"21 Monterey Boulevard, Frankston North, Vic 3200",price:610000,beds:3,baths:1,garage:1,land:578,date:"04 Dec 2025",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"86 Excelsior Drive, Frankston North, Vic 3200",price:640000,beds:3,baths:1,garage:1,land:591,date:"17 Nov 2025",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"118 Rosemary Crescent, Frankston North, Vic 3200",price:655000,beds:3,baths:1,garage:2,land:889,date:"28 Feb 2026",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"4 Armata Crescent, Frankston North, Vic 3200",price:660000,beds:3,baths:1,garage:2,land:588,date:"21 Mar 2026",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"83 Rosemary Crescent, Frankston North, Vic 3200",price:665000,beds:3,baths:1,garage:1,land:634,date:"28 Feb 2026",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"2 Excelsior Drive, Frankston North, Vic 3200",price:712000,beds:3,baths:1,garage:1,land:646,date:"18 Dec 2025",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"7 Lacenet Avenue, Frankston North, Vic 3200",price:720000,beds:3,baths:1,garage:2,land:616,date:"14 Mar 2026",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"53 Armata Crescent, Frankston North, Vic 3200",price:720000,beds:3,baths:1,garage:1,land:585,date:"11 Feb 2026",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"1 Norfolk Crescent, Frankston North, Vic 3200",price:722000,beds:3,baths:1,garage:2,land:624,date:"08 Dec 2025",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"83 Brunning Crescent, Frankston North, Vic 3200",price:727000,beds:3,baths:1,garage:1,land:584,date:"29 Oct 2025",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"18 Norfolk Crescent, Frankston North, Vic 3200",price:737000,beds:3,baths:1,garage:2,land:604,date:"30 Oct 2025",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"277 Frankston-Dandenong Road, Frankston North, Vic 3200",price:740000,beds:3,baths:1,garage:2,land:585,date:"22 Apr 2026",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"1 Agathea Court, Frankston North, Vic 3200",price:740000,beds:3,baths:1,garage:2,land:592,date:"09 Dec 2025",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"13 Mahogany Avenue, Frankston North, Vic 3200",price:740000,beds:3,baths:1,garage:2,land:713,date:"08 Dec 2025",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"36 Excelsior Drive, Frankston North, Vic 3200",price:750000,beds:3,baths:1,garage:1,land:622,date:"01 Dec 2025",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"11 Whitewood Street, Frankston North, Vic 3200",price:762000,beds:3,baths:2,garage:2,land:543,date:"15 Feb 2026",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"44 Pine Street, Frankston North, Vic 3200",price:800000,beds:3,baths:1,garage:4,land:921,date:"28 Feb 2026",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"22 Hodgins Crescent, Frankston North, Vic 3200",price:800000,beds:3,baths:2,garage:4,land:668,date:"10 Feb 2026",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"20 Juniper Court, Frankston North, Vic 3200",price:855000,beds:3,baths:1,garage:1,land:932,date:"24 Nov 2025",agent:"Mark Burke",agency:"OBrien Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"1 Ivy Court, Frankston North, Vic 3200",price:780000,beds:3,baths:1,garage:3,land:608,date:"13 Feb 2026",agent:"Michael McClure",agency:"Eview Real Estate - Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"22 Forster Avenue, Frankston North, Vic 3200",price:650000,beds:3,baths:1,garage:2,land:604,date:"29 Jan 2026",agent:"Shane Donovan",agency:"Donovan Real Estate Partners",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"43 Coolgardie Street, Frankston North, Vic 3200",price:711000,beds:3,baths:1,garage:1,land:566,date:"28 Feb 2026",agent:"Shane O'Sughrue",agency:"Ray White - Chelsea",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"52 Nodding Avenue, Frankston North, Vic 3200",price:720000,beds:3,baths:1,garage:3,land:636,date:"19 Mar 2026",agent:"Tony Che",agency:"Professionals First & Co",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"2/9 Windoo Street, Frankston North, Vic 3200",price:580000,beds:3,baths:2,garage:2,land:237,date:"01 Jan 2026",agent:"",agency:"Ray White Frankston",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"40 Rosemary Crescent, Frankston North, Vic 3200",price:675000,beds:3,baths:1,garage:2,land:604,date:"11 Dec 2025",agent:"",agency:"OBrien Real Estate Carrum Downs",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"29 Moreton Street, Frankston North, Vic 3200",price:698000,beds:3,baths:1,garage:4,land:610,date:"06 Jan 2026",agent:"",agency:"Your Expert Real Estate South East",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+  {address:"21 Caley Street, Frankston North, Vic 3200",price:700000,beds:3,baths:1,garage:1,land:0,date:"08 Nov 2025",agent:"",agency:"OBrien Real Estate Chelsea & Seaford",postcode:"3200",suburb:"Frankston North",suburbLabel:"Frankston North (3200)"},
+];
+
+// ─── PARSE CSV ────────────────────────────────────────────────────────────────
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(',').map(h => h.replace(/^"|"$/g,'').trim().toLowerCase());
+
+  const get = (row, ...keys) => {
+    for (const k of keys) {
+      const idx = headers.findIndex(h => h.includes(k));
+      if (idx !== -1) return (row[idx] || '').replace(/^"|"$/g,'').trim();
+    }
+    return '';
+  };
+
+  const parsed = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = splitCSVLine(lines[i]);
+    const rawPrice = get(cols, 'price', 'sold');
+    const numPrice = parseInt(rawPrice.replace(/[^0-9]/g, ''));
+    if (!numPrice) continue; // skip "Contact agent" or blank
+
+    const rawLand = get(cols, 'land');
+    const numLand = parseInt(rawLand.replace(/[^0-9]/g, '')) || 0;
+
+    const addr = get(cols, 'address');
+    // Postcode: only match 4-digit number at the very end of the address string
+    const postMatch = addr.match(/(\d{4})\s*$/);
+    const postcode = postMatch ? postMatch[1] : 'Unknown';
+    // Suburb: text after first comma, trimmed (e.g. "75 Rosemary Cr, Frankston North, Vic 3200" -> "Frankston North")
+    const addrParts = addr.split(',');
+    const suburb = addrParts.length > 1 ? addrParts[1].trim() : 'Unknown';
+    const suburbLabel = suburb + (postcode !== 'Unknown' ? ' (' + postcode + ')' : '');
+
+    parsed.push({
+      address: addr,
+      price: numPrice,
+      beds: parseInt(get(cols, 'bedroom', 'bed')) || 0,
+      baths: parseInt(get(cols, 'bathroom', 'bath')) || 0,
+      garage: parseInt(get(cols, 'car', 'garage', 'parking')) || 0,
+      land: numLand,
+      date: get(cols, 'date', 'sold date'),
+      agent: get(cols, 'agent'),
+      agency: get(cols, 'agency'),
+      postcode,
+      suburb,
+      suburbLabel,
+    });
+  }
+  return parsed;
+}
+
+function splitCSVLine(line) {
+  const result = [];
+  let cur = '', inQ = false;
+  for (const ch of line) {
+    if (ch === '"') { inQ = !inQ; }
+    else if (ch === ',' && !inQ) { result.push(cur); cur = ''; }
+    else { cur += ch; }
+  }
+  result.push(cur);
+  return result;
+}
+
+// ─── LOAD FROM GOOGLE SHEET ───────────────────────────────────────────────────
+async function loadSheet() {
+  const url = SHEET_URL;
+
+  setStatus('<span class="spinner"></span> Loading data...', '');
+  try {
+    let text = null;
+
+    // Try direct fetch first
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (res.ok) text = await res.text();
+    } catch(e) {}
+
+    // Fallback: allorigins proxy
+    if (!text) {
+      try {
+        const res = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(url), { cache: 'no-store' });
+        if (res.ok) text = await res.text();
+      } catch(e) {}
+    }
+
+    // Fallback: corsproxy.io
+    if (!text) {
+      try {
+        const res = await fetch('https://corsproxy.io/?' + encodeURIComponent(url), { cache: 'no-store' });
+        if (res.ok) text = await res.text();
+      } catch(e) {}
+    }
+
+    if (!text) throw new Error('Could not reach the sheet via any proxy. Please check the URL is published as CSV.');
+
+    const data = parseCSV(text);
+    if (!data.length) throw new Error('No valid rows found — check column names match the required format');
+    allData = data;
+    updateRowCount(data.length);
+    initUI();
+  } catch (e) {
+    document.getElementById('rowCount').innerHTML = '<span style="color:#e05a3a;font-size:0.7rem">⚠ ' + e.message + '</span>';
+  }
+}
+
+function loadDemo() {
+  allData = DEMO_DATA;
+  updateRowCount(DEMO_DATA.length, true);
+  initUI();
+}
+
+function updateRowCount(n, isDemo) {
+  const rc = document.getElementById('rowCount');
+  rc.innerHTML = '<strong>' + n + '</strong> rows loaded' + (isDemo ? ' <span style="opacity:0.5">(demo)</span>' : '');
+}
+
+function setStatus(msg, cls) {
+  // no-op — replaced by updateRowCount / inline errors
+}
+
+// ─── INIT UI AFTER DATA LOAD ──────────────────────────────────────────────────
+function initUI() {
+  // Suburbs
+  const suburbMap = {};
+  allData.forEach(r => { if (r.suburb) suburbMap[r.suburb] = r.suburbLabel || r.suburb; });
+  const suburbs = Object.keys(suburbMap).sort();
+  const sel = document.getElementById('postcodeFilter');
+  sel.innerHTML = '<option value="">All suburbs</option>';
+  suburbs.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = suburbMap[s]; sel.appendChild(o); });
+
+  // Pills
+  buildPills('bedPills', [...new Set(allData.map(r => r.beds))].sort((a,b)=>a-b), activeBeds, 'bed');
+  buildPills('bathPills', [...new Set(allData.map(r => r.baths))].sort((a,b)=>a-b), activeBaths, 'bath');
+  buildPills('garagePills', [...new Set(allData.map(r => r.garage))].sort((a,b)=>a-b), activeGarage, 'garage');
+
+  // Land slider
+  const maxLand = Math.max(...allData.filter(r=>r.land).map(r=>r.land));
+  const slider = document.getElementById('landSlider');
+  slider.max = Math.ceil(maxLand / 100) * 100;
+  slider.value = 0;
+  document.getElementById('landMax').textContent = fmtLand(slider.max);
+  document.getElementById('landMin').textContent = '0 m²';
+  document.getElementById('landVal').textContent = 'Any size';
+  minLand = 0;
+
+  applyFilters();
+}
+
+function buildPills(containerId, values, activeSet, type) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '<span class="pill active" data-val="all" onclick="togglePill(this, \''+type+'\')">Any</span>';
+  values.forEach(v => {
+    const p = document.createElement('span');
+    p.className = 'pill';
+    p.dataset.val = v;
+    p.textContent = v;
+    p.setAttribute('onclick', `togglePill(this, '${type}')`);
+    el.appendChild(p);
+  });
+  activeSet.clear();
+}
+
+function togglePill(el, type) {
+  const setMap = { bed: activeBeds, bath: activeBaths, garage: activeGarage };
+  const s = setMap[type];
+  const containerId = { bed:'bedPills', bath:'bathPills', garage:'garagePills' }[type];
+  const val = el.dataset.val;
+
+  if (val === 'all') {
+    s.clear();
+    document.querySelectorAll(`#${containerId} .pill`).forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+  } else {
+    const anyPill = document.querySelector(`#${containerId} [data-val="all"]`);
+    if (s.has(+val)) {
+      s.delete(+val);
+      el.classList.remove('active');
+    } else {
+      s.add(+val);
+      el.classList.add('active');
+      anyPill.classList.remove('active');
+    }
+    if (s.size === 0) anyPill.classList.add('active');
+  }
+  applyFilters();
+}
+
+function onLandSlide(val) {
+  minLand = +val;
+  document.getElementById('landVal').textContent = val == 0 ? 'Any size' : `≥ ${fmtLand(+val)}`;
+}
+
+// ─── FILTER + RENDER ──────────────────────────────────────────────────────────
+function applyFilters() {
+  if (!allData.length) return;
+  const postcode = document.getElementById('postcodeFilter').value;
+  minLand = +document.getElementById('landSlider').value;
+
+  let filtered = allData.filter(r => {
+    if (postcode && r.suburb !== postcode) return false;
+    if (activeBeds.size && !activeBeds.has(r.beds)) return false;
+    if (activeBaths.size && !activeBaths.has(r.baths)) return false;
+    if (activeGarage.size && !activeGarage.has(r.garage)) return false;
+    if (minLand > 0 && r.land < minLand) return false;
+    return true;
+  });
+
+  renderStats(filtered);
+  renderLeaderboards(filtered);
+  renderTable(filtered);
+  document.getElementById('matchCount').textContent = filtered.length;
+}
+
+function renderStats(data) {
+  if (!data.length) {
+    ['statMin','statAvg','statMax'].forEach(id => document.getElementById(id).textContent = '—');
+    document.getElementById('statMinAddr').textContent = 'No data';
+    document.getElementById('statMaxAddr').textContent = 'No data';
+    document.getElementById('statCount').textContent = '0 properties';
+    return;
+  }
+  const sorted = [...data].sort((a,b) => a.price - b.price);
+  const min = sorted[0], max = sorted[sorted.length-1];
+  const avg = data.reduce((s,r) => s+r.price, 0) / data.length;
+
+  document.getElementById('statMin').textContent = fmtPrice(min.price);
+  document.getElementById('statMinAddr').textContent = shortAddr(min.address);
+  document.getElementById('statAvg').textContent = fmtPrice(avg);
+  document.getElementById('statCount').textContent = `${data.length} propert${data.length===1?'y':'ies'}`;
+  document.getElementById('statMax').textContent = fmtPrice(max.price);
+  document.getElementById('statMaxAddr').textContent = shortAddr(max.address);
+}
+
+function renderLeaderboards(data) {
+  // agents
+  const agents = {};
+  data.forEach(r => { if (r.agent) agents[r.agent] = (agents[r.agent]||0)+1; });
+  const topAgents = Object.entries(agents).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  const agEl = document.getElementById('topAgents');
+  if (!topAgents.length) { agEl.innerHTML = '<div class="empty"><p>No agent data</p></div>'; }
+  else {
+    agEl.innerHTML = topAgents.map(([name, count], i) =>
+      `<div class="leader-row">
+        <span class="leader-rank">#${i+1}</span>
+        <span class="leader-name" title="${name}">${name}</span>
+        <span class="leader-badge">${count} sale${count>1?'s':''}</span>
+      </div>`).join('');
+  }
+
+  // agencies
+  const agencyMap = {};
+  data.forEach(r => { if (r.agency) agencyMap[r.agency] = (agencyMap[r.agency]||0)+1; });
+  const topAgencies = Object.entries(agencyMap).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  const agcEl = document.getElementById('topAgencies');
+  if (!topAgencies.length) { agcEl.innerHTML = '<div class="empty"><p>No agency data</p></div>'; }
+  else {
+    agcEl.innerHTML = topAgencies.map(([name, count], i) =>
+      `<div class="leader-row">
+        <span class="leader-rank">#${i+1}</span>
+        <span class="leader-name" title="${name}">${name}</span>
+        <span class="leader-badge">${count} sale${count>1?'s':''}</span>
+      </div>`).join('');
+  }
+}
+
+function renderTable(data) {
+  const wrap = document.getElementById('tableWrap');
+  if (!data.length) {
+    wrap.innerHTML = '<div class="empty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><p>No properties match these filters</p></div>';
+    return;
+  }
+  const sorted = [...data].sort((a,b) => a.price - b.price);
+  wrap.innerHTML = `<table>
+    <thead><tr>
+      <th>Address</th>
+      <th>Price</th>
+      <th>Bed</th>
+      <th>Bath</th>
+      <th>Car</th>
+      <th>Land</th>
+      <th>Sold</th>
+      <th>Agent</th>
+      <th>Agency</th>
+    </tr></thead>
+    <tbody>${sorted.map(r => `<tr>
+      <td class="addr" title="${r.address}">${r.address}</td>
+      <td class="price">${fmtPrice(r.price)}</td>
+      <td><span class="pill-sm">${r.beds}</span></td>
+      <td><span class="pill-sm">${r.baths}</span></td>
+      <td><span class="pill-sm">${r.garage||'—'}</span></td>
+      <td>${r.land ? fmtLand(r.land) : '—'}</td>
+      <td style="white-space:nowrap;font-size:0.78rem;color:var(--muted)">${r.date||'—'}</td>
+      <td class="agent">${r.agent||'—'}</td>
+      <td class="agent" title="${r.agency}">${r.agency ? (r.agency.length>28?r.agency.slice(0,28)+'…':r.agency) : '—'}</td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function fmtPrice(n) {
+  return '$' + Math.round(n).toLocaleString('en-AU');
+}
+function fmtLand(n) {
+  return n.toLocaleString() + ' m²';
+}
+function shortAddr(addr) {
+  const parts = addr.split(',');
+  return parts[0] + (parts[1] ? ',' + parts[1] : '');
+}
+
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSL7r2Y4uQNsXKSXnjp7LNlXH5XnIyTdE1Ug3DwHQoH6UK3yyNyH4f150OYpnuO-95kZ2R4HB9VEGD9/pub?output=csv';
+
+// Pre-fill URL on load
+window.addEventListener('DOMContentLoaded', () => {
+  loadSheet();
+});
+
+async function refreshSheet() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+  btn.disabled = true;
+  await loadSheet();
+  setTimeout(() => { btn.classList.remove('spinning'); btn.disabled = false; }, 500);
+}
+
+
+</script>
+</body>
+</html>
